@@ -256,3 +256,4 @@ Cubren: varias estaciones (órdenes compartidas, incidencias intercaladas, cuadr
 
 La v1 era un script de escritorio (`src/scanner.py` + `src/database.py`) con ventana OpenCV. Su lógica (captura de cámara, decodificación pyzbar, overlay verde/rojo, carga del manifiesto CSV) se ha migrado a `app/`. Capturas de la v1 en `docs/screenshots/`.
 "# Kaizen-Barcode" 
+"# Kaizen-Barcode" 
