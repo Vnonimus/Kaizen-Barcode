@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auditoría de Packing · Acceso</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/common.js" defer></script>
+  <script src="/static/login.js" defer></script>
+</head>
+<body class="login-page">
+  <main class="login-wrap">
+    <div class="brand login-brand">
+      <span class="brand-mark" aria-hidden="true">▮▯▮▮▯▮</span>
+      <div>
+        <h1>Auditoría de Packing</h1>
+        <p class="muted">Nodo de visión · validación de cajas</p>
+      </div>
+    </div>
+
+    <form class="modal-card login-card" id="loginForm">
+      <h2>Acceso</h2>
+      <p class="muted">La vista se abre según tu rol: operario, supervisor o admin.</p>
+      <label class="field"><span>Código (usuario WMS o nº de credencial, no el nombre)</span>
+        <input type="text" id="operatorCode" autocomplete="username" required autofocus
+               minlength="2" maxlength="32" pattern="[A-Za-z0-9._\-]+" title="Solo letras, números, punto, guion o guion bajo">
+      </label>
+      <label class="field"><span>PIN</span>
+        <input type="password" id="pin" inputmode="numeric" autocomplete="current-password" required
+               minlength="4" maxlength="12" pattern="\d{4,12}" title="Entre 4 y 12 dígitos">
+      </label>
+      <label class="field"><span>API Key de la estación</span>
+        <input type="password" id="apiKey" autocomplete="off" required>
+      </label>
+      <label class="check"><input type="checkbox" id="rememberKey"> Recordar la API Key en este equipo</label>
+      <p class="error" id="loginError" hidden></p>
+      <button type="submit" class="btn primary wide" id="loginBtn">Entrar</button>
+    </form>
+  </main>
+  <div class="toast" id="toast" hidden></div>
+</body>
+</html>

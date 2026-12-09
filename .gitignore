@@ -1,0 +1,20 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.db
+.vscode/
+.pytest_cache/
+
+# Secretos y certificados
+.env
+data/users.csv
+certs/
+
+# Datos generados en ejecución (evidencias y logs de auditoría)
+evidence/
+logs/
+
+# Pesos de modelos (pesados; se distribuyen aparte)
+models/*.pt
+*.pt

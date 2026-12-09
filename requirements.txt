@@ -1,0 +1,26 @@
+# --- Visión (heredado del proyecto original) ---
+opencv-python>=4.8.0
+pyzbar>=0.1.9
+numpy>=1.24.0
+
+# --- API local ---
+fastapi>=0.110
+uvicorn[standard]>=0.29
+PyJWT>=2.8
+
+# --- Etapa 2: Deep Learning ---
+# Opcional en tiempo de ejecución: si no está instalado o no existe
+# models/best.pt, la Etapa 2 usa el localizador OpenCV de respaldo.
+ultralytics>=8.1
+
+# --- Etapa 3: OCR de texto (opcional) ---
+# Identifica el producto por el texto impreso cuando el EAN no se lee.
+# rapidocr declara opencv-python-headless, que choca con opencv-python; por eso
+# se instala aparte y sin dependencias:
+#   pip install --no-deps rapidocr
+#   pip install onnxruntime pyclipper shapely omegaconf colorlog pyyaml pillow tqdm requests six
+# Sin rapidocr la Etapa 3 queda desactivada y todo lo demás funciona igual.
+
+# --- Tests ---
+pytest>=8
+httpx>=0.27

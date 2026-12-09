@@ -1,0 +1,9 @@
+# Comprobación de tipos en el editor (extensión Pyrefly).
+# Debe ser el mismo Python con el que se ejecutan la app y los tests: el que
+# tiene instaladas las dependencias de requirements.txt. Ajústalo en cada equipo.
+project-includes = ["app", "tests"]
+python-interpreter-path = "C:/Python314/python.exe"
+
+[errors]
+# openpyxl no publica tipos (avisaría en cada import); no es un error del código.
+untyped-import = false

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control · Auditoría de Packing</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/common.js" defer></script>
+  <script src="/static/control.js" defer></script>
+</head>
+<body>
+  <!-- ===================== Cabecera ===================== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">▮▯▮▮▯▮</span>
+      <div>
+        <h1 id="viewTitle">Supervisor</h1>
+        <p class="muted"><span id="stationCount">—</span> estaciones</p>
+      </div>
+    </div>
+    <nav class="view-nav" id="viewNav" hidden></nav>
+    <div class="topbar-right">
+      <span class="stat"><span class="muted">FPS</span> <b id="fps">—</b></span>
+      <span class="conn" id="conn"><span class="dot"></span><span id="connText">Desconectado</span></span>
+      <span class="stat"><b id="userLabel">—</b> <span class="chip" id="roleChip">—</span></span>
+      <button type="button" class="btn ghost small" id="logoutBtn">Salir</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Secciones">
+    <button type="button" class="tab" role="tab" data-tab="monitor">Monitor en vivo</button>
+    <button type="button" class="tab" role="tab" data-tab="stats">Productividad</button>
+    <button type="button" class="tab" role="tab" data-tab="incidents">Incidencias <span class="tab-count" id="incCount" hidden></span></button>
+    <button type="button" class="tab" role="tab" data-tab="audit">Auditoría</button>
+    <button type="button" class="tab" role="tab" data-tab="ocr">Revisión OCR <span class="tab-count warn" id="ocrCount" hidden></span></button>
+    <button type="button" class="tab admin-only" role="tab" data-tab="users" hidden>Usuarios</button>
+    <button type="button" class="tab admin-only" role="tab" data-tab="system" hidden>Sistema</button>
+  </nav>
+
+  <!-- ===================== Monitor ===================== -->
+  <main class="tab-panel monitor-wrap" data-panel="monitor" hidden>
+    <section class="panel">
+      <div class="logs-head">
+        <h2>Estaciones</h2>
+        <span class="muted">Haz clic en una cámara para ver su detalle · totales de hoy en cada estación</span>
+      </div>
+      <div class="station-grid" id="stationGrid"><p class="muted">Conectando…</p></div>
+    </section>
+
+    <div class="layout monitor-layout">
+    <section class="panel video-panel">
+      <h2 class="detail-title">Detalle · <span id="detailStation">—</span></h2>
+      <div class="engine-row">
+        <div class="engine-badge fast" id="engineBadge">
+          <span class="engine-dot"></span>
+          <span id="engineText">Motor Rápido (Pyzbar Directo)</span>
+        </div>
+        <div class="engine-meta">
+          <span>Latencia <b id="latency">—</b> ms</span>
+          <span>Etapa 2 ROI: <b id="roiBackend">—</b></span>
+        </div>
+      </div>
+      <div class="miss-meter" title="Frames consecutivos sin lectura en Etapa 1">
+        <div class="miss-label"><span>Etapa 1 sin lectura</span><b id="missText">0 / 0</b></div>
+        <div class="bar"><div class="bar-fill" id="missBar"></div></div>
+      </div>
+      <div class="video-wrap">
+        <img id="video" alt="Stream de vídeo procesado de la estación de packing">
+        <div class="video-placeholder" id="videoPlaceholder">Esperando stream…</div>
+      </div>
+
+      <!-- Solo admin: fuente de vídeo y simulación -->
+      <div class="sim admin-only" id="simPanel" hidden>
+        <div class="sim-head">
+          <h2>Pruebas · Simulación</h2>
+          <div class="seg" role="group" aria-label="Fuente de vídeo">
+            <button type="button" class="seg-btn" data-source="simulation" id="srcSim">Simulación</button>
+            <button type="button" class="seg-btn" data-source="camera" id="srcCam">Cámara</button>
+          </div>
+        </div>
+        <span class="muted" id="simState">Estación vacía</span>
+        <label class="field">
+          <span>Producto a simular en la estación del detalle (inicia la orden en Packing)</span>
+          <select id="simEan"><option value="">(primer pendiente de la orden)</option></select>
+        </label>
+        <div class="sim-grid">
+          <button type="button" class="btn sim-btn blue" data-scenario="direct">
+            <b>Lectura directa</b><small>Código nítido → Etapa 1</small>
+          </button>
+          <button type="button" class="btn sim-btn purple" data-scenario="degraded">
+            <b>Código bajo celofán</b><small>Etapa 1 falla → YOLOv8 ROI</small>
+          </button>
+          <button type="button" class="btn sim-btn red" data-scenario="wrong_product">
+            <b>Producto erróneo</b><small>EAN fuera de la orden</small>
+          </button>
+          <button type="button" class="btn sim-btn" data-scenario="empty">
+            <b>Retirar producto</b><small>Estación vacía</small>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel order-panel">
+      <div class="kv-grid">
+        <div><span class="muted">Operario en la caja</span><b id="monOperator">—</b></div>
+        <div><span class="muted">Estado</span><b id="monStatus">—</b></div>
+        <div><span class="muted">Fuente</span><b id="monSource">—</b></div>
+      </div>
+      <div class="status-banner idle" id="banner">
+        <div class="banner-title" id="bannerTitle">SIN ORDEN ACTIVA</div>
+        <div class="banner-sub" id="bannerSub">—</div>
+      </div>
+      <div class="progress">
+        <div class="progress-label"><span id="orderMeta">—</span><b id="progressText">0 / 0</b></div>
+        <div class="bar big"><div class="bar-fill" id="progressBar"></div></div>
+      </div>
+      <table class="lines">
+        <thead><tr><th>SKU</th><th>Producto</th><th class="num">Req.</th><th class="num">Esc.</th><th>Estado</th></tr></thead>
+        <tbody id="linesBody"><tr><td colspan="5" class="muted center">—</td></tr></tbody>
+      </table>
+      <div>
+        <h2 class="sub-h">Últimos eventos (todas las estaciones)</h2>
+        <ul class="feed" id="feed"><li class="muted">Sin eventos</li></ul>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <!-- ===================== Productividad ===================== -->
+  <main class="tab-panel layout single" data-panel="stats" hidden>
+    <section class="panel">
+      <div class="logs-head">
+        <h2>Productividad</h2>
+        <span class="muted">Órdenes, LPNs y unidades cerradas por operario y estación · se actualiza al cerrar cada caja</span>
+      </div>
+      <form class="incidents-filters" id="statsForm">
+        <label class="field"><span>Desde</span><input type="date" id="statsFrom"></label>
+        <label class="field"><span>Hasta</span><input type="date" id="statsTo"></label>
+        <button type="submit" class="btn">Actualizar</button>
+        <button type="button" class="btn ghost" id="statsToday">Hoy</button>
+      </form>
+      <div class="kpi-row" id="statsTotals"></div>
+      <h2 class="sub-h">Por operario</h2>
+      <div class="logs-scroll">
+        <table class="logs">
+          <thead><tr><th>Operario</th><th class="num">Órdenes</th><th class="num">LPNs</th><th class="num">Unidades</th>
+            <th class="num">Líneas</th><th class="num">Tiempo medio</th><th class="num">Incidencias</th><th class="num">Errores escaneo</th><th>Última actividad</th></tr></thead>
+          <tbody id="statsOps"><tr><td colspan="9" class="muted center">—</td></tr></tbody>
+        </table>
+      </div>
+      <h2 class="sub-h">Por estación</h2>
+      <div class="logs-scroll">
+        <table class="logs">
+          <thead><tr><th>Estación</th><th class="num">Órdenes</th><th class="num">LPNs</th><th class="num">Unidades</th>
+            <th class="num">Líneas</th><th class="num">Tiempo medio</th><th class="num">Incidencias</th><th class="num">Errores escaneo</th><th>Última actividad</th></tr></thead>
+          <tbody id="statsStations"><tr><td colspan="9" class="muted center">—</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== Incidencias ===================== -->
+  <main class="tab-panel layout single" data-panel="incidents" hidden>
+    <section class="panel">
+      <div class="logs-head">
+        <h2>Incidencias</h2>
+        <span class="muted">Faltantes, sobrantes y SKU erróneos por caja · exportable a Excel</span>
+      </div>
+      <form class="incidents-filters" id="incidentsForm">
+        <label class="field"><span>Desde</span><input type="date" id="incFrom"></label>
+        <label class="field"><span>Hasta</span><input type="date" id="incTo"></label>
+        <label class="field"><span>Operario</span><input type="text" id="incOperator" placeholder="Todos" maxlength="32"></label>
+        <button type="submit" class="btn">Actualizar</button>
+        <button type="button" class="btn primary" id="incExcel">Descargar Excel</button>
+        <span class="inc-counts" id="incCounts"></span>
+      </form>
+      <div class="logs-scroll tall">
+        <table class="logs">
+          <thead><tr><th>Fecha</th><th>Estación</th><th>Orden</th><th>LPN</th><th>Incidencia</th><th>SKU / EAN</th><th>Producto</th>
+            <th class="num">Esp.</th><th class="num">Esc.</th><th class="num">Dif.</th><th>Acción</th><th>Operario</th><th>Cierre</th></tr></thead>
+          <tbody id="incBody"><tr><td colspan="13" class="muted center">Sin incidencias</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== Auditoría ===================== -->
+  <main class="tab-panel layout single" data-panel="audit" hidden>
+    <section class="panel">
+      <div class="logs-head">
+        <h2>Logs de seguridad</h2>
+        <span class="muted">Payload anonimizado · SHA-256 de evidencia · cadena de hashes</span>
+      </div>
+      <div class="incidents-filters">
+        <label class="field"><span>Evento</span>
+          <select id="logFilter">
+            <option value="">Todos</option>
+            <option value="SCAN_">Escaneos</option>
+            <option value="ERR">Solo errores</option>
+            <option value="BOX_CLOSED">Cierres de caja</option>
+            <option value="ADMIN">Administración</option>
+          </select>
+        </label>
+        <button type="button" class="btn" id="logReload">Recargar</button>
+        <button type="button" class="btn primary" id="verifyBtn">Verificar cadena de hashes</button>
+        <span class="verify-result" id="verifyResult"></span>
+      </div>
+      <div class="logs-scroll tall">
+        <table class="logs">
+          <thead><tr><th>Hora</th><th>Evento</th><th>Motor</th><th>Detalle</th><th>Usuario</th><th>Estación</th><th>Evidencia SHA-256</th><th></th></tr></thead>
+          <tbody id="logsBody"><tr><td colspan="8" class="muted center">Sin eventos</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== Revisión OCR ===================== -->
+  <main class="tab-panel layout single" data-panel="ocr" hidden>
+    <section class="panel">
+      <div class="logs-head">
+        <h2>Lecturas por OCR de texto</h2>
+        <span class="muted">Productos identificados por el texto impreso (EAN ilegible). Mira la foto y confirma si el producto era el correcto.</span>
+      </div>
+      <div class="incidents-filters">
+        <label class="check"><input type="checkbox" id="ocrPendingOnly" checked> Solo pendientes</label>
+        <button type="button" class="btn" id="ocrReload">Recargar</button>
+      </div>
+      <div class="logs-scroll tall">
+        <table class="logs">
+          <thead><tr><th>Fecha</th><th>Estación</th><th>Orden</th><th>SKU / EAN</th><th>Veredicto</th><th>Operario</th><th>Evidencia</th><th>Revisión</th></tr></thead>
+          <tbody id="ocrBody"><tr><td colspan="8" class="muted center">Sin lecturas por OCR</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== Usuarios (admin) ===================== -->
+  <main class="tab-panel layout users-layout" data-panel="users" hidden>
+    <section class="panel">
+      <div class="logs-head"><h2>Usuarios</h2><span class="muted">Solo código y rol: nunca nombres. El PIN se guarda como hash.</span></div>
+      <table class="logs">
+        <thead><tr><th>Código</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="usersBody"><tr><td colspan="4" class="muted center">—</td></tr></tbody>
+      </table>
+    </section>
+    <section class="panel">
+      <h2 class="sub-h">Nuevo usuario</h2>
+      <form class="stack" id="userForm">
+        <label class="field"><span>Código (usuario WMS o nº de credencial)</span>
+          <input type="text" id="newCode" required minlength="2" maxlength="32" pattern="[A-Za-z0-9._\-]+"></label>
+        <label class="field"><span>Rol</span>
+          <select id="newRole">
+            <option value="operator">Operario</option>
+            <option value="supervisor">Supervisor</option>
+            <option value="admin">Admin</option>
+          </select></label>
+        <label class="field"><span>PIN inicial (4-12 dígitos)</span>
+          <input type="password" id="newPin" inputmode="numeric" required minlength="4" maxlength="12" pattern="\d{4,12}" autocomplete="new-password"></label>
+        <button type="submit" class="btn primary">Crear usuario</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- ===================== Sistema (admin) ===================== -->
+  <main class="tab-panel layout users-layout" data-panel="system" hidden>
+    <section class="panel">
+      <div class="logs-head"><h2>Estación</h2><span class="muted">Configuración en .env (solo lectura)</span></div>
+      <div class="kv-list" id="systemInfo"></div>
+    </section>
+    <section class="panel">
+      <h2 class="sub-h">Órdenes</h2>
+      <p class="muted">Columnas: ORDER_ID, LPN, SKU, EAN, PRODUCT_NAME, EXPECTED_QTY (y opcional OCR_KEYWORDS). El archivo se valida antes de sustituir el actual; la orden en curso no se modifica.</p>
+      <div class="stack">
+        <button type="button" class="btn" id="ordersReload">Volver a leer orders.csv del disco</button>
+        <label class="field"><span>Subir un CSV nuevo</span><input type="file" id="ordersFile" accept=".csv,text/csv"></label>
+        <button type="button" class="btn primary" id="ordersUpload" disabled>Validar y sustituir orders.csv</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== Modales ===================== -->
+  <div class="modal dismissable" id="evidenceModal" hidden>
+    <div class="modal-card wide-card">
+      <div class="modal-head">
+        <h2>Evidencia fotográfica</h2>
+        <button type="button" class="btn ghost small" id="evidenceClose">Cerrar</button>
+      </div>
+      <img id="evidenceImg" alt="Evidencia del escaneo">
+      <code class="hash" id="evidenceHash"></code>
+    </div>
+  </div>
+
+  <div class="modal dismissable" id="pinModal" hidden>
+    <form class="modal-card" id="pinForm">
+      <h2>Nuevo PIN para <span id="pinUser"></span></h2>
+      <label class="field"><span>PIN (4-12 dígitos)</span>
+        <input type="password" id="pinValue" inputmode="numeric" required minlength="4" maxlength="12" pattern="\d{4,12}" autocomplete="new-password"></label>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="pinCancel">Cancelar</button>
+        <button type="submit" class="btn primary">Guardar PIN</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Packing · Estación de Visión</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/common.js" defer></script>
+  <script src="/static/packing.js" defer></script>
+</head>
+<body>
+  <!-- ===================== Cabecera ===================== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">▮▯▮▮▯▮</span>
+      <div>
+        <h1>Packing</h1>
+        <p class="muted">Estación <b id="stationId">—</b>
+          <button type="button" class="link" id="changeStation">cambiar</button></p>
+      </div>
+    </div>
+    <nav class="view-nav" id="viewNav" hidden></nav>
+    <div class="topbar-right">
+      <span class="conn" id="conn"><span class="dot"></span><span id="connText">Desconectado</span></span>
+      <span class="stat"><b id="userLabel">—</b> <span class="chip" id="roleChip">—</span></span>
+      <button type="button" class="btn ghost small" id="logoutBtn">Salir</button>
+    </div>
+  </header>
+
+  <!-- ===================== Mi producción de hoy ===================== -->
+  <section class="kpi-strip" aria-label="Tu producción de hoy">
+    <span class="kpi-title">Hoy</span>
+    <div class="kpi"><b id="myOrders">0</b><span>Órdenes</span></div>
+    <div class="kpi"><b id="myLpns">0</b><span>LPNs</span></div>
+    <div class="kpi"><b id="myUnits">0</b><span>Unidades</span></div>
+    <div class="kpi"><b id="myLines">0</b><span>Líneas</span></div>
+    <div class="kpi"><b id="myAvg">—</b><span>Tiempo medio / caja</span></div>
+    <div class="kpi"><b id="myIncidents">0</b><span>Incidencias</span></div>
+  </section>
+
+  <main class="layout packing-layout">
+    <!-- ===================== Vídeo ===================== -->
+    <section class="panel video-panel">
+      <div class="engine-row">
+        <div class="engine-badge fast" id="engineBadge">
+          <span class="engine-dot"></span>
+          <span id="engineText">Motor Rápido (Pyzbar Directo)</span>
+        </div>
+      </div>
+      <div class="video-wrap">
+        <img id="video" alt="Stream de vídeo procesado de la estación de packing">
+        <div class="video-placeholder" id="videoPlaceholder">Esperando stream…</div>
+      </div>
+    </section>
+
+    <!-- ===================== Orden en vivo ===================== -->
+    <section class="panel order-panel">
+      <div class="order-select">
+        <label class="field grow">
+          <span>Orden</span>
+          <select id="orderSelect"></select>
+        </label>
+        <button type="button" class="btn primary" id="startBtn">Iniciar auditoría</button>
+      </div>
+
+      <div class="status-banner idle" id="banner">
+        <div class="banner-title" id="bannerTitle">SIN ORDEN ACTIVA</div>
+        <div class="banner-sub" id="bannerSub">Selecciona una orden para empezar</div>
+      </div>
+
+      <div class="progress">
+        <div class="progress-label"><span id="orderMeta">—</span><b id="progressText">0 / 0</b></div>
+        <div class="bar big"><div class="bar-fill" id="progressBar"></div></div>
+      </div>
+
+      <table class="lines">
+        <thead><tr><th>SKU</th><th>Producto</th><th class="num">Req.</th><th class="num">Esc.</th><th>Estado</th></tr></thead>
+        <tbody id="linesBody"><tr><td colspan="5" class="muted center">—</td></tr></tbody>
+      </table>
+
+      <button type="button" class="btn close-btn locked" id="closeBtn" disabled>
+        <span id="closeIcon" aria-hidden="true">🔒</span> <span id="closeText">Cerrar orden</span>
+      </button>
+
+      <div class="putty-box" id="puttyBox" hidden>
+        <div class="putty-head">
+          <span>Texto para PuTTY <span class="muted">(cada línea = Enter)</span></span>
+          <button type="button" class="btn putty-copy" id="puttyCopy">Copiar para PuTTY</button>
+        </div>
+        <pre class="putty-text" id="puttyText"></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== Confirmar cierre ===================== -->
+  <div class="modal dismissable" id="confirmModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h2 id="confirmTitle">¿Estás seguro?</h2>
+      <p class="muted" id="confirmText">Se cerrará la orden.</p>
+      <ul class="dialog-list" id="confirmList" hidden></ul>
+      <p class="error" id="confirmError" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="confirmCancel">Cancelar</button>
+        <button type="button" class="btn primary" id="confirmOk">Sí, cerrar orden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== Elegir estación ===================== -->
+  <div class="modal" id="stationModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="stationTitle">
+      <h2 id="stationTitle">¿En qué estación estás?</h2>
+      <p class="muted">Se recordará en este equipo. Puedes cambiarla después desde la cabecera.</p>
+      <div class="station-pick" id="stationList"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="stationCancel" hidden>Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+</body>
+</html>
